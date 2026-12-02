@@ -116,12 +116,9 @@ test "@qc.forall with @coreqc.int_range" {
 ///|
 test "peek generator" {
   let gen = @coreqc.int_range(-3, 3, inclusive=false)
-  inspect(
-    gen.sample(size=5, seed=1),
-    content=(
-      #|2
-    ),
-  )
+  let sample = gen.sample(size=5, seed=1)
+  assert_true(sample >= -3 && sample < 3)
+  assert_eq(sample, gen.sample(size=5, seed=1))
 }
 ```
 

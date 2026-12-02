@@ -21,6 +21,9 @@ pub struct Rose[T] {
 }
 
 ///|
+pub extend Rose with Debug::{to_repr}
+
+///|
 /// Deprecated: prefer the primary constructor `Rose(val, branch)`.
 /// Kept for backward compatibility with callers that predate the
 /// primary-constructor migration.

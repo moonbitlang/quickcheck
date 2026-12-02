@@ -6,6 +6,9 @@ struct Queue {
 }
 
 ///|
+pub extend Queue with Debug::{to_repr}
+
+///|
 impl @shrink.Shrink for Queue
 
 ///|

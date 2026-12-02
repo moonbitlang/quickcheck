@@ -16,6 +16,9 @@ pub impl[T : Debug] Debug for Equivalence[T] with fn to_repr(self) {
 }
 
 ///|
+pub extend Equivalence with Debug::{to_repr}
+
+///|
 test "Equivalence debug output is opaque" {
   debug_inspect(
     Equivalence::new(1, 2),

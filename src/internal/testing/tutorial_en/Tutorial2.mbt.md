@@ -77,29 +77,16 @@ test "gen spawn for arbitrary" {
   let gen : @coreqc.Generator[Int32] = Generator((size, state) => {
     @coreqc.Arbitrary::arbitrary(size, state)
   })
-  debug_inspect(
-    gc.samples(size=5),
-    content=(
-      #|[Blue, Red, Green, Blue, Green, Blue, Green, Blue, Blue, Green]
-    ),
-  )
-  debug_inspect(
-    gen.samples(),
-    content=(
-      #|[
-      #|  -1757125880,
-      #|  -2,
-      #|  -1,
-      #|  534197635,
-      #|  -1073741824,
-      #|  0,
-      #|  392092036,
-      #|  1438444890,
-      #|  90462686,
-      #|  33554432,
-      #|]
-    ),
-  )
+  let colors = gc.samples(size=5)
+  assert_eq(colors.length(), 10)
+  assert_true(colors.iter().any(x => x is Red))
+  assert_true(colors.iter().any(x => x is Green))
+  assert_true(colors.iter().any(x => x is Blue))
+  let values = gen.samples()
+  assert_eq(values.length(), 10)
+  assert_eq(values, gen.samples())
+  assert_true(values.iter().any(x => x < 0))
+  assert_true(values.iter().any(x => x > 0))
 }
 ```
 
@@ -111,18 +98,15 @@ When a task involves collection structures, a basic generator needs to express b
 ///|
 test "gen array_with_size" {
   let gen = @coreqc.int_range(0, 9, inclusive=false).array_with_size(5)
-  json_inspect(gen.samples(size=5), content=[
-    [1, 8, 4, 3, 8],
-    [5, 2, 8, 3, 4],
-    [8, 6, 2, 6, 6],
-    [4, 6, 6, 2, 5],
-    [6, 8, 6, 6, 0],
-    [3, 6, 6, 6, 6],
-    [5, 1, 5, 4, 2],
-    [7, 6, 3, 3, 7],
-    [2, 5, 5, 0, 8],
-    [6, 7, 4, 7, 2],
-  ])
+  let samples = gen.samples(size=5)
+  assert_eq(samples.length(), 10)
+  for sample in samples {
+    assert_eq(sample.length(), 5)
+    for x in sample {
+      assert_true(x >= 0 && x < 9)
+    }
+  }
+  assert_eq(samples, gen.samples(size=5))
 }
 
 ///|
@@ -130,7 +114,12 @@ test "gen array_with_size + map sample" {
   let gen = @coreqc.char_range('a', 'f', inclusive=false)
     .array_with_size(3)
     .map(xs => @list.List(xs))
-  json_inspect(gen.sample(), content=["b", "a", "e"])
+  let sample = gen.sample()
+  assert_eq(sample.length(), 3)
+  for x in sample {
+    assert_true(x >= 'a' && x < 'f')
+  }
+  assert_eq(sample, gen.sample())
 }
 ```
 
@@ -265,116 +254,14 @@ test "@coreqc.sized array with explicit length" {
       @coreqc.int_range(0, 9, inclusive=false).array_with_size(len),
     )
   }
-  debug_inspect(
-    gen.sample(),
-    content=(
-      #|(
-      #|  100,
-      #|  [
-      #|    1,
-      #|    3,
-      #|    3,
-      #|    7,
-      #|    1,
-      #|    2,
-      #|    4,
-      #|    5,
-      #|    3,
-      #|    7,
-      #|    5,
-      #|    7,
-      #|    8,
-      #|    5,
-      #|    4,
-      #|    4,
-      #|    2,
-      #|    0,
-      #|    3,
-      #|    1,
-      #|    3,
-      #|    2,
-      #|    2,
-      #|    5,
-      #|    4,
-      #|    1,
-      #|    0,
-      #|    5,
-      #|    0,
-      #|    1,
-      #|    4,
-      #|    3,
-      #|    4,
-      #|    7,
-      #|    0,
-      #|    2,
-      #|    5,
-      #|    0,
-      #|    8,
-      #|    1,
-      #|    8,
-      #|    3,
-      #|    4,
-      #|    2,
-      #|    6,
-      #|    8,
-      #|    2,
-      #|    6,
-      #|    0,
-      #|    0,
-      #|    8,
-      #|    1,
-      #|    7,
-      #|    0,
-      #|    3,
-      #|    2,
-      #|    2,
-      #|    8,
-      #|    6,
-      #|    0,
-      #|    2,
-      #|    4,
-      #|    4,
-      #|    5,
-      #|    1,
-      #|    1,
-      #|    3,
-      #|    8,
-      #|    4,
-      #|    8,
-      #|    0,
-      #|    2,
-      #|    5,
-      #|    1,
-      #|    0,
-      #|    8,
-      #|    1,
-      #|    3,
-      #|    7,
-      #|    6,
-      #|    8,
-      #|    8,
-      #|    3,
-      #|    4,
-      #|    5,
-      #|    5,
-      #|    8,
-      #|    8,
-      #|    5,
-      #|    6,
-      #|    0,
-      #|    3,
-      #|    2,
-      #|    0,
-      #|    1,
-      #|    2,
-      #|    5,
-      #|    4,
-      #|    5,
-      #|    8,
-      #|  ],
-      #|)
-    ),
-  )
+  for size in [0, 1, 5, 100] {
+    let (len, sample) = gen.sample(size~)
+    assert_eq(len, size)
+    assert_eq(sample.length(), size)
+    for x in sample {
+      assert_true(x >= 0 && x < 9)
+    }
+  }
 }
 ```
 

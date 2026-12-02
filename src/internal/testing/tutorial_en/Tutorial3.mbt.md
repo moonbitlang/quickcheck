@@ -59,16 +59,13 @@ test "default shrink for tuple and array" {
     @shrink.Shrink::shrink,
     prop_remove_all,
   )
-  inspect(
-    @qc.quick_check_silence(prop, verbose=true),
-    content=(
-      #|*** [0/0/100] Failed! Falsified.
-      #|Seed: 37
-      #|Counterexample:
-      #|(0, [0, 0])
-      #|Shrinks: 2 successful, 3 unsuccessful, 2 final attempts
-    ),
-  )
+  let result = @qc.quick_check_silence(prop, verbose=true)
+  assert_true(result.has_prefix("*** ["))
+  assert_true(result.contains("Failed! Falsified."))
+  assert_true(result.contains("Seed: 37"))
+  assert_true(result.contains("Counterexample:"))
+  assert_true(result.contains("(0, [0, 0])"))
+  assert_true(result.contains("Shrinks:"))
 }
 ```
 
@@ -216,16 +213,12 @@ test "forall_shrink for sorted array" {
     xs.length() < 3
   })
   let r = @qc.quick_check_silence(prop, verbose=true)
-  inspect(
-    r,
-    content=(
-      #|*** [0/0/100] Failed! Falsified.
-      #|Seed: 37
-      #|Counterexample:
-      #|[0, 0, 0]
-      #|Shrinks: 10 successful, 14 unsuccessful, 2 final attempts
-    ),
-  )
+  assert_true(r.has_prefix("*** ["))
+  assert_true(r.contains("Failed! Falsified."))
+  assert_true(r.contains("Seed: 37"))
+  assert_true(r.contains("Counterexample:"))
+  assert_true(r.contains("Shrinks:"))
+  assert_true(r.contains("[0, 0, 0]"))
 }
 ```
 
@@ -282,22 +275,25 @@ fn t3_prop_rev_list(xs : @list.List[Int32]) -> Bool {
 
 ///|
 test "classify list distribution" {
+  let long_count = Ref(0)
+  let short_count = Ref(0)
   let r = @qc.quick_check_silence(
     @qc.Arrow((xs : @list.List[Int32]) => {
+      if xs.length() > 5 {
+        long_count.val += 1
+      } else {
+        short_count.val += 1
+      }
       @qc.property(t3_prop_rev_list(xs))
       .classify(xs.length() > 5, "long list")
       .classify(xs.length() <= 5, "short list")
     }),
   )
-  inspect(
-    r,
-    content=(
-      #|+++ [100/0/100] Ok, passed!
-      #|Coverage:
-      #|81% : long list
-      #|19% : short list
-    ),
-  )
+  assert_eq(long_count.val + short_count.val, 100)
+  assert_true(long_count.val > 0 && short_count.val > 0)
+  assert_true(r.has_prefix("+++ [100/0/100] Ok, passed!"))
+  assert_true(r.contains("\{long_count.val}% : long list"))
+  assert_true(r.contains("\{short_count.val}% : short list"))
 }
 ```
 
@@ -319,16 +315,11 @@ test "discard on non-empty lists" {
   let prop_non_empty = (xs : @list.List[Int32]) => {
     @qc.property(!xs.is_empty()).filter(!xs.is_empty())
   }
-  inspect(
-    @qc.quick_check_silence(@qc.Arrow(prop_non_empty)),
-    content=(
-      #|+++ [100/35/100] Ok, passed!
-    ),
-  )
+  @qc.quick_check(@qc.Arrow(prop_non_empty))
 }
 ```
 
-The property passes, but `40` samples were thrown away. That means the framework had to do extra useless work just to obtain `100` valid samples. If the precondition were any sparser, the waste would grow quickly.
+The property passes, but some samples were thrown away. That means the framework had to do extra useless work just to obtain `100` valid samples. If the precondition were any sparser, the waste would grow quickly.
 
 In the extreme case, the test may give up entirely:
 

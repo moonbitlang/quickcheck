@@ -16,6 +16,7 @@ pub fn enqueue(Queue, Int32) -> Queue
 #derive(@debug.Debug)
 type Queue
 pub fn Queue::is_empty(Self) -> Bool
+pub fn Queue::to_repr(Self) -> @debug.Repr
 
 // Type aliases
 

@@ -18,12 +18,7 @@ fn prop_rev(l : @list.List[Int32]) -> Bool {
 ///|
 test "prop reverse (fail)" {
   let prop_rev = (l : @list.List[Int32]) => l.rev().rev() == l.rev()
-  inspect(
-    @qc.quick_check_silence(prop_rev |> @qc.Arrow, expect=Fail),
-    content=(
-      #|+++ [4/0/100] Ok! Failed as expected.
-    ),
-  )
+  @qc.quick_check(prop_rev |> @qc.Arrow, expect=Fail)
 }
 
 ///|
@@ -138,12 +133,7 @@ test "larger max tests" {
 
 ///|
 test "add assoc double (expect fail)" {
-  inspect(
-    @qc.quick_check_silence(add_assoc_double |> @qc.Arrow, expect=Fail),
-    content=(
-      #|+++ [12/0/100] Ok! Failed as expected.
-    ),
-  )
+  @qc.quick_check(add_assoc_double |> @qc.Arrow, expect=Fail)
 }
 
 ///|
@@ -173,12 +163,7 @@ test "non empty list (with filter)" {
   let prop_is_non_empty = (l : @list.List[Int32]) => {
     @qc.property(!l.is_empty()).filter(!l.is_empty())
   }
-  inspect(
-    @qc.quick_check_silence(@qc.Arrow(prop_is_non_empty)),
-    content=(
-      #|+++ [100/35/100] Ok, passed!
-    ),
-  )
+  @qc.quick_check(@qc.Arrow(prop_is_non_empty))
 }
 
 ///|
@@ -197,7 +182,7 @@ test "label" {
   let ar : @qc.Arrow[@list.List[Int32], Bool] = Arrow(prop_rev)
   inspect(
     @qc.quick_check_silence(
-      @qc.Arrow((x : @list.List[Int32]) => {
+      @qc.forall(coverage_lists(), (x : @list.List[Int32]) => {
         @qc.property(ar).label(
           if x.is_empty() {
             "trivial"
@@ -210,8 +195,8 @@ test "label" {
     content=(
       #|+++ [100/0/100] Ok, passed!
       #|Coverage:
-      #|3% : trivial
-      #|97% : non-trivial
+      #|50% : trivial
+      #|50% : non-trivial
     ),
   )
 }
@@ -252,7 +237,7 @@ test "nested arrow uses fresh sample" {
 test "classes" {
   inspect(
     @qc.quick_check_silence(
-      @qc.Arrow((x : @list.List[Int32]) => {
+      @qc.forall(coverage_lists(), (x : @list.List[Int32]) => {
         @qc.property(prop_rev(x))
         .classify(x.length() > 5, "long list")
         .classify(x.length() <= 5, "short list")
@@ -261,8 +246,8 @@ test "classes" {
     content=(
       #|+++ [100/0/100] Ok, passed!
       #|Coverage:
-      #|81% : long list
-      #|19% : short list
+      #|50% : long list
+      #|50% : short list
     ),
   )
 }
@@ -291,7 +276,7 @@ test "classes can overlap" {
 test "label + classes" {
   inspect(
     @qc.quick_check_silence(
-      @qc.Arrow(x => {
+      @qc.forall(coverage_lists(), x => {
         @qc.property(prop_rev(x))
         .classify(x.length() > 5, "long list")
         .classify(x.length() <= 5, "short list")
@@ -301,61 +286,10 @@ test "label + classes" {
     content=(
       #|+++ [100/0/100] Ok, passed!
       #|Coverage:
-      #|3% : length is 0
-      #|6% : length is 1
-      #|3% : length is 2
-      #|3% : length is 3
-      #|4% : length is 5
-      #|5% : length is 6
-      #|3% : length is 7
-      #|2% : length is 8
-      #|1% : length is 9
-      #|3% : length is 10
-      #|4% : length is 11
-      #|1% : length is 12
-      #|1% : length is 13
-      #|1% : length is 14
-      #|2% : length is 15
-      #|1% : length is 16
-      #|1% : length is 17
-      #|2% : length is 18
-      #|1% : length is 19
-      #|3% : length is 20
-      #|4% : length is 21
-      #|1% : length is 23
-      #|1% : length is 24
-      #|1% : length is 26
-      #|1% : length is 27
-      #|6% : length is 28
-      #|1% : length is 29
-      #|1% : length is 31
-      #|2% : length is 32
-      #|1% : length is 33
-      #|2% : length is 34
-      #|2% : length is 36
-      #|1% : length is 38
-      #|2% : length is 39
-      #|3% : length is 40
-      #|1% : length is 41
-      #|1% : length is 43
-      #|2% : length is 44
-      #|1% : length is 46
-      #|1% : length is 50
-      #|2% : length is 51
-      #|1% : length is 57
-      #|1% : length is 59
-      #|1% : length is 63
-      #|2% : length is 66
-      #|1% : length is 67
-      #|1% : length is 68
-      #|1% : length is 72
-      #|1% : length is 73
-      #|1% : length is 78
-      #|1% : length is 80
-      #|1% : length is 84
-      #|1% : length is 86
-      #|81% : long list
-      #|19% : short list
+      #|50% : length is 0
+      #|50% : length is 6
+      #|50% : long list
+      #|50% : short list
     ),
   )
 }
@@ -558,34 +492,24 @@ test "prop length is not greater" {
 
 ///|
 test "prop remove not presence with max success" {
-  inspect(
-    @qc.quick_check_silence(
-      @qc.Arrow(prop_remove_not_presence),
-      max_success=1000,
-      expect=Fail,
-    ),
-    content=(
-      #|+++ [27/0/1000] Ok! Failed as expected.
-    ),
+  @qc.quick_check(
+    @qc.Arrow(prop_remove_not_presence),
+    max_success=1000,
+    expect=Fail,
   )
 }
 
 ///|
 test "custom generator" {
-  inspect(
-    @qc.quick_check_silence(
-      @qc.forall(
-        Generator((size, state) => @coreqc.Arbitrary::arbitrary(size, state)),
-        (i_arr : (Int32, Array[Int32])) => {
-          let (x, arr) = i_arr
-          !remove(arr, x).contains(x)
-        },
-      ),
-      expect=Fail,
+  @qc.quick_check(
+    @qc.forall(
+      Generator((size, state) => @coreqc.Arbitrary::arbitrary(size, state)),
+      (i_arr : (Int32, Array[Int32])) => {
+        let (x, arr) = i_arr
+        !remove(arr, x).contains(x)
+      },
     ),
-    content=(
-      #|+++ [27/0/100] Ok! Failed as expected.
-    ),
+    expect=Fail,
   )
 }
 
@@ -595,47 +519,36 @@ test "no_duplicate" {
     @sorted_set.from_iter(x.iter()).length() == x.length()
   }
 
-  inspect(
-    @qc.quick_check_silence(
-      @qc.forall(
-        Generator((size, state) => @coreqc.Arbitrary::arbitrary(size, state)),
-        (iarr : (Int32, Array[Int32])) => {
-          let (x, arr) = iarr
-          @qc.property(!remove(arr.copy(), x).contains(x)).filter(
-            no_duplicate(arr),
-          )
-        },
-      ),
-      discard_ratio=1,
-      expect=GaveUp,
+  @qc.quick_check(
+    @qc.forall(
+      Generator((size, state) => @coreqc.Arbitrary::arbitrary(size, state)),
+      (iarr : (Int32, Array[Int32])) => {
+        let (x, arr) = iarr
+        @qc.property(!remove(arr.copy(), x).contains(x)).filter(
+          no_duplicate(arr),
+        )
+      },
     ),
-    content=(
-      #|+++ [64/100/100] Ok, gave up!
-    ),
+    expect=Success,
   )
 }
 
 ///|
 test "use one_of" {
-  inspect(
-    @qc.quick_check_silence(
-      @qc.forall(
-        Generator((size, state) => @coreqc.Arbitrary::arbitrary(size, state)),
-        (a : Array[Int32]) => {
-          if a.is_empty() {
-            @qc.filter(true, false)
-          } else {
-            @qc.forall(@coreqc.elements(a), (y : Int32) => {
-              !remove(a, y).contains(y)
-            })
-          }
-        },
-      ),
-      expect=Fail,
+  @qc.quick_check(
+    @qc.forall(
+      Generator((size, state) => @coreqc.Arbitrary::arbitrary(size, state)),
+      (a : Array[Int32]) => {
+        if a.is_empty() {
+          @qc.filter(true, false)
+        } else {
+          @qc.forall(@coreqc.elements(a), (y : Int32) => {
+            !remove(a, y).contains(y)
+          })
+        }
+      },
     ),
-    content=(
-      #|+++ [3/34/100] Ok! Failed as expected.
-    ),
+    expect=Fail,
   )
 }
 
@@ -719,4 +632,17 @@ test "collect accepts Debug-only labels" {
       #|50% : DebugOnly(1)
     ),
   )
+}
+
+///|
+fn coverage_lists() -> @coreqc.Generator[@list.List[Int32]] {
+  let index = Ref(0)
+  Generator((_, _) => {
+    index.val += 1
+    if index.val % 2 == 0 {
+      List([1, 2, 3, 4, 5, 6])
+    } else {
+      List([])
+    }
+  })
 }

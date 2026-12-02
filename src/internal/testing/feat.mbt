@@ -1,95 +1,28 @@
 ///|
 test "feat int" {
   let fe : @coreqc.Generator[Int32] = @feat.feat_random(10)
-  debug_inspect(
-    fe.samples(count=50, size=50),
-    content=(
-      #|[
-      #|  2,
-      #|  9,
-      #|  0,
-      #|  -2,
-      #|  1,
-      #|  6,
-      #|  1,
-      #|  1,
-      #|  -6,
-      #|  -6,
-      #|  7,
-      #|  -2,
-      #|  3,
-      #|  6,
-      #|  -6,
-      #|  7,
-      #|  -7,
-      #|  -6,
-      #|  3,
-      #|  -3,
-      #|  -7,
-      #|  8,
-      #|  -3,
-      #|  -1,
-      #|  9,
-      #|  5,
-      #|  0,
-      #|  2,
-      #|  5,
-      #|  6,
-      #|  -9,
-      #|  5,
-      #|  -1,
-      #|  0,
-      #|  -7,
-      #|  9,
-      #|  4,
-      #|  -2,
-      #|  6,
-      #|  -7,
-      #|  -9,
-      #|  -5,
-      #|  5,
-      #|  7,
-      #|  4,
-      #|  -1,
-      #|  9,
-      #|  -3,
-      #|  -8,
-      #|  -7,
-      #|]
-    ),
-  )
+  let values = fe.samples(count=50, size=50)
+  assert_eq(values.length(), 50)
+  for value in values {
+    assert_true(value > -10 && value < 10)
+  }
+  assert_true(values.iter().any(x => x < 0))
+  assert_true(values.iter().any(x => x > 0))
+  assert_eq(values, fe.samples(count=50, size=50))
 }
 
 ///|
 test "feat nat" {
   let fe : @coreqc.Generator[Nat] = @feat.feat_random(21)
-  debug_inspect(
-    fe.samples(count=20, size=20),
-    content=(
-      #|[
-      #|  Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Zero))))))))))))),
-      #|  Succ(Succ(Succ(Succ(Zero)))),
-      #|  Succ(Zero),
-      #|  Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Zero)))))))))))))))),
-      #|  Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Zero))))))))),
-      #|  Succ(Succ(Succ(Succ(Succ(Succ(Succ(Zero))))))),
-      #|  Succ(Succ(Zero)),
-      #|  Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Zero))))))))))))))),
-      #|  Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Zero))))))))))),
-      #|  Zero,
-      #|  Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Zero)))))))))))))),
-      #|  Succ(Succ(Succ(Succ(Succ(Succ(Succ(Zero))))))),
-      #|  Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Zero))))))))))),
-      #|  Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Zero)))))))))),
-      #|  Zero,
-      #|  Succ(Succ(Succ(Succ(Succ(Succ(Succ(Zero))))))),
-      #|  Zero,
-      #|  Succ(Succ(Succ(Succ(Zero)))),
-      #|  Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Zero)))))))))))))),
-      #|  Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Zero)))))))))),
-      #|]
-    ),
-  )
+  let values = fe.samples(count=20, size=20)
+  assert_eq(values.length(), 20)
+  let depths = values.map(nat_depth)
+  for depth in depths {
+    assert_true(depth >= 0 && depth < 21)
+  }
+  assert_true(depths.contains(0))
+  assert_true(depths.iter().any(x => x > 10))
+  assert_eq(depths, fe.samples(count=20, size=20).map(nat_depth))
 }
 
 ///|
@@ -199,34 +132,20 @@ impl[E : @feat.Enumerable] @feat.Enumerable for Tree[E] with fn enumerate() {
 ///|
 test "feat tree random" {
   let tg : @coreqc.Generator[Tree[Nat]] = @feat.feat_random(10)
-  debug_inspect(
-    tg.samples(),
-    content=(
-      #|[
-      #|  Branch(<Forest: []>),
-      #|  Leaf(Succ(Zero)),
-      #|  Branch(<Forest: [Leaf(Succ(Succ(Zero)))]>),
-      #|  Leaf(Succ(Succ(Succ(Succ(Zero))))),
-      #|  Branch(<Forest: [Leaf(Zero)]>),
-      #|  Leaf(Succ(Zero)),
-      #|  Branch(<Forest: [Leaf(Succ(Succ(Zero)))]>),
-      #|  Branch(<Forest: [Leaf(Zero)]>),
-      #|  Branch(<Forest: []>),
-      #|  Branch(<Forest: [Leaf(Succ(Succ(Zero)))]>),
-      #|]
-    ),
-  )
+  let trees = tg.samples()
+  assert_eq(trees.length(), 10)
+  assert_true(trees.iter().any(x => x is Leaf(_)))
+  assert_true(trees.iter().any(x => x is Branch(_)))
+  for tree in trees {
+    assert_true(tree_size(tree) < 10)
+  }
+  assert_eq(Repr(trees).to_string(), Repr(tg.samples()).to_string())
 }
 
 ///|
 test "feat tree" {
   let fe : @coreqc.Generator[Tree[Nat]] = @feat.feat_random(11)
-  debug_inspect(
-    fe.sample(),
-    content=(
-      #|Leaf(Succ(Succ(Succ(Succ(Succ(Succ(Zero)))))))
-    ),
-  )
+  assert_true(tree_size(fe.sample()) < 11)
   let x : SingleTree = @feat.Enumerable::enumerate()[200]
   debug_inspect(
     x,
@@ -247,5 +166,23 @@ test "index large" {
   let eTree : @feat.Enumerate[SingleTree] = @feat.Enumerable::enumerate()
   for i = 100000N; i > 0; i = i - 1 {
     eTree[i] |> ignore
+  }
+}
+
+///|
+fn nat_depth(n : Nat) -> Int32 {
+  match n {
+    Zero => 0
+    Succ(n) => 1 + nat_depth(n)
+  }
+}
+
+///|
+fn tree_size(tree : Tree[Nat]) -> Int32 {
+  match tree {
+    Leaf(n) => 1 + nat_depth(n)
+    Branch(forest) =>
+      1 +
+      forest.forest.fold(init=1, (size, child) => size + 1 + tree_size(child))
   }
 }

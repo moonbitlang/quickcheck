@@ -10,7 +10,7 @@ fn raise_for_test(_ : Int32) -> Bool raise {
 
 ///|
 test "raising arrow stores the original error" {
-  let property = Testable::property(ArrowError(raise_for_test))
+  let property = ArrowError(raise_for_test).property()
   let result = property.run(0, Default::default()).val
   assert_true(result.error is Some(RaisedForTest))
 }
