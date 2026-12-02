@@ -14,7 +14,7 @@ fn[T] make(
   get : (Index) -> T,
   foreach : (Bool, (T) -> Unit) -> Unit,
 ) -> Seq[T] {
-  { length, get, foreach }
+  { length, get, foreach, }
 }
 
 ///|
@@ -121,7 +121,7 @@ pub fn[T, U] map(f : (T) -> U, s : Seq[T]) -> Seq[U] {
 }
 
 ///|
-pub fn up(a : Int, b : Int) -> Seq[Int] {
+pub fn up(a : Int32, b : Int32) -> Seq[Int32] {
   if a >= b {
     empty()
   } else {
@@ -164,7 +164,7 @@ pub fn[A, B] exists(xs : Array[A], f : (A) -> Seq[B]) -> Seq[B] {
 ///|
 pub fn[T] to_iter(s : Seq[T]) -> Iter[T] {
   let mut i : BigInt = 0
-  Iter::new(fn() -> T? {
+  Iter(fn() -> T? {
     if i < s.length {
       let x = get(s, i)
       i = i + 1
@@ -180,7 +180,7 @@ pub fn[T] to_iter_materialized(s : Seq[T]) -> Iter[T] {
   let values : Array[T] = []
   each(s, fn(x) { values.push(x) })
   let mut i = 0
-  Iter::new(fn() -> T? {
+  Iter(fn() -> T? {
     if i < values.length() {
       let x = values[i]
       i = i + 1

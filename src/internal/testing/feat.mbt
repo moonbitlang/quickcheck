@@ -1,60 +1,60 @@
 ///|
 test "feat int" {
-  let fe : @coreqc.Generator[Int] = @feat.feat_random(10)
+  let fe : @coreqc.Generator[Int32] = @feat.feat_random(10)
   debug_inspect(
     fe.samples(count=50, size=50),
     content=(
       #|[
       #|  2,
+      #|  9,
       #|  0,
-      #|  -4,
-      #|  7,
       #|  -2,
-      #|  -8,
-      #|  7,
+      #|  1,
       #|  6,
-      #|  -7,
-      #|  4,
-      #|  9,
-      #|  -9,
-      #|  0,
-      #|  -3,
-      #|  -4,
-      #|  0,
-      #|  6,
+      #|  1,
+      #|  1,
       #|  -6,
-      #|  1,
-      #|  9,
-      #|  1,
-      #|  9,
-      #|  -5,
+      #|  -6,
       #|  7,
-      #|  6,
-      #|  -8,
-      #|  -4,
-      #|  4,
       #|  -2,
       #|  3,
+      #|  6,
+      #|  -6,
+      #|  7,
+      #|  -7,
+      #|  -6,
+      #|  3,
+      #|  -3,
+      #|  -7,
+      #|  8,
+      #|  -3,
+      #|  -1,
       #|  9,
-      #|  -2,
+      #|  5,
+      #|  0,
+      #|  2,
+      #|  5,
+      #|  6,
+      #|  -9,
       #|  5,
       #|  -1,
       #|  0,
-      #|  3,
-      #|  2,
-      #|  4,
-      #|  5,
+      #|  -7,
       #|  9,
-      #|  1,
-      #|  9,
-      #|  -9,
       #|  4,
-      #|  1,
-      #|  -9,
-      #|  4,
-      #|  8,
-      #|  2,
       #|  -2,
+      #|  6,
+      #|  -7,
+      #|  -9,
+      #|  -5,
+      #|  5,
+      #|  7,
+      #|  4,
+      #|  -1,
+      #|  9,
+      #|  -3,
+      #|  -8,
+      #|  -7,
       #|]
     ),
   )
@@ -67,26 +67,26 @@ test "feat nat" {
     fe.samples(count=20, size=20),
     content=(
       #|[
+      #|  Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Zero))))))))))))),
+      #|  Succ(Succ(Succ(Succ(Zero)))),
+      #|  Succ(Zero),
+      #|  Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Zero)))))))))))))))),
+      #|  Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Zero))))))))),
+      #|  Succ(Succ(Succ(Succ(Succ(Succ(Succ(Zero))))))),
+      #|  Succ(Succ(Zero)),
+      #|  Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Zero))))))))))))))),
+      #|  Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Zero))))))))))),
+      #|  Zero,
+      #|  Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Zero)))))))))))))),
+      #|  Succ(Succ(Succ(Succ(Succ(Succ(Succ(Zero))))))),
+      #|  Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Zero))))))))))),
       #|  Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Zero)))))))))),
       #|  Zero,
-      #|  Succ(Succ(Succ(Succ(Zero)))),
-      #|  Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Zero))))))))),
-      #|  Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Zero)))))))))))))),
-      #|  Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(...))))))))))))))),
-      #|  Succ(Succ(Zero)),
-      #|  Succ(Succ(Zero)),
       #|  Succ(Succ(Succ(Succ(Succ(Succ(Succ(Zero))))))),
+      #|  Zero,
       #|  Succ(Succ(Succ(Succ(Zero)))),
-      #|  Succ(Succ(Succ(Succ(Succ(Succ(Succ(Zero))))))),
-      #|  Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Zero)))))))),
-      #|  Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(...))))))))))))))),
-      #|  Succ(Succ(Succ(Succ(Succ(Succ(Zero)))))),
-      #|  Succ(Succ(Succ(Zero))),
-      #|  Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(...))))))))))))))),
-      #|  Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Zero))))))))))))),
       #|  Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Zero)))))))))))))),
-      #|  Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Zero))))))))),
-      #|  Succ(Succ(Succ(Succ(Zero)))),
+      #|  Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Zero)))))))))),
       #|]
     ),
   )
@@ -115,7 +115,7 @@ test "feat nat index" {
 
 ///|
 test "feat int index order" {
-  let e : @feat.Enumerate[Int] = @feat.Enumerable::enumerate()
+  let e : @feat.Enumerate[Int32] = @feat.Enumerable::enumerate()
   let xs = [0N, 1, 2, 3, 4, 5].map(i => e[i])
   debug_inspect(xs, content="[0, 1, -1, 2, -2, 3]")
 }
@@ -141,16 +141,17 @@ test "feat char index order" {
 
 ///|
 test "enumerate int" {
-  let gen : @feat.Enumerate[Int] = @feat.Enumerable::enumerate()
+  let gen : @feat.Enumerate[Int32] = @feat.Enumerable::enumerate()
   let arr = Array::makei(10, i => gen[BigInt::from_int(i)])
   debug_inspect(arr, content="[0, 1, -1, 2, -2, 3, -3, 4, -4, 5]")
 }
 
 ///|
+#derive(Debug)
 priv enum SingleTree {
   Leaf(Bool)
   Node(Bool, SingleTree)
-} derive(Debug)
+}
 
 ///|
 impl @feat.Enumerable for SingleTree with fn enumerate() {
@@ -163,10 +164,11 @@ impl @feat.Enumerable for SingleTree with fn enumerate() {
 }
 
 ///|
+#derive(Debug)
 priv enum Tree[T] {
   Leaf(T)
   Branch(Forest[T])
-} derive(Debug)
+}
 
 ///|
 priv struct Forest[T] {
@@ -177,7 +179,7 @@ priv struct Forest[T] {
 impl[T : Debug] Debug for Forest[T] with fn to_repr(self) {
   @debug.Repr::opaque_(
     "Forest",
-    @debug.Repr::array(self.forest.to_array().map(x => @debug.to_repr(x))),
+    @debug.Repr::array(self.forest.to_array().map(x => Repr(x))),
   )
 }
 
@@ -201,16 +203,16 @@ test "feat tree random" {
     tg.samples(),
     content=(
       #|[
-      #|  Leaf(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Zero)))))))),
-      #|  Leaf(Succ(Succ(Succ(Succ(Zero))))),
+      #|  Branch(<Forest: []>),
+      #|  Leaf(Succ(Zero)),
       #|  Branch(<Forest: [Leaf(Succ(Succ(Zero)))]>),
-      #|  Leaf(Succ(Succ(Succ(Succ(Succ(Zero)))))),
-      #|  Leaf(Succ(Succ(Succ(Zero)))),
-      #|  Branch(<Forest: [Branch(<Forest: []>)]>),
-      #|  Leaf(Succ(Succ(Zero))),
-      #|  Branch(<Forest: [Leaf(Succ(Zero))]>),
-      #|  Leaf(Succ(Succ(Succ(Succ(Succ(Zero)))))),
-      #|  Branch(<Forest: [Branch(<Forest: []>)]>),
+      #|  Leaf(Succ(Succ(Succ(Succ(Zero))))),
+      #|  Branch(<Forest: [Leaf(Zero)]>),
+      #|  Leaf(Succ(Zero)),
+      #|  Branch(<Forest: [Leaf(Succ(Succ(Zero)))]>),
+      #|  Branch(<Forest: [Leaf(Zero)]>),
+      #|  Branch(<Forest: []>),
+      #|  Branch(<Forest: [Leaf(Succ(Succ(Zero)))]>),
       #|]
     ),
   )
@@ -219,7 +221,12 @@ test "feat tree random" {
 ///|
 test "feat tree" {
   let fe : @coreqc.Generator[Tree[Nat]] = @feat.feat_random(11)
-  debug_inspect(fe.sample(), content="Leaf(Succ(Succ(Succ(Succ(Zero)))))")
+  debug_inspect(
+    fe.sample(),
+    content=(
+      #|Leaf(Succ(Succ(Succ(Succ(Succ(Succ(Zero)))))))
+    ),
+  )
   let x : SingleTree = @feat.Enumerable::enumerate()[200]
   debug_inspect(
     x,

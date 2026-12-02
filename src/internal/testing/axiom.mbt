@@ -1,29 +1,30 @@
 ///|
+#derive(Debug)
 struct Queue {
-  f : @list.List[Int]
-  r : @list.List[Int]
-} derive(Debug)
+  f : @list.List[Int32]
+  r : @list.List[Int32]
+}
 
 ///|
 impl @shrink.Shrink for Queue
 
 ///|
-fn build_queue(f : @list.List[Int], r : @list.List[Int]) -> Queue {
+fn build_queue(f : @list.List[Int32], r : @list.List[Int32]) -> Queue {
   match f {
-    Empty => { f: r, r: @list.empty() }
-    f => { f, r }
+    Empty => { f: r, r: List([]), }
+    f => { f, r, }
   }
 }
 
 ///|
 pub fn empty_queue() -> Queue {
-  { f: @list.empty(), r: @list.empty() }
+  { f: List([]), r: List([]), }
 }
 
 ///|
-pub fn enqueue(q : Queue, x : Int) -> Queue {
+pub fn enqueue(q : Queue, x : Int32) -> Queue {
   match q {
-    { f, r } => build_queue(f, r.add(x))
+    { f, r, } => build_queue(f, r.prepend(x))
   }
 }
 
@@ -39,18 +40,18 @@ pub fn Queue::is_empty(self : Queue) -> Bool {
 }
 
 ///|
-fn Queue::front(self : Queue) -> Int {
+fn Queue::front(self : Queue) -> Int32 {
   self.f.last().unwrap()
 }
 
 ///|
 fn Queue::dequeue(self : Queue) -> Queue {
-  let { f, r } = self
+  let { f, r, } = self
   build_queue(f.unsafe_tail(), r)
 }
 
 ///|
-fn Queue::to_list(self : Queue) -> @list.List[Int] {
+fn Queue::to_list(self : Queue) -> @list.List[Int32] {
   self.f.concat(self.r.rev())
 }
 
@@ -61,33 +62,34 @@ fn Queue::op_equal(self : Queue, other : Queue) -> Bool {
 
 ///|
 impl @coreqc.Arbitrary for Queue with fn arbitrary(i, rs) {
-  let f : @list.List[Int] = @coreqc.Arbitrary::arbitrary(i, rs)
-  let r : @list.List[Int] = @coreqc.Arbitrary::arbitrary(i, rs)
+  let f : @list.List[Int32] = @coreqc.Arbitrary::arbitrary(i, rs)
+  let r : @list.List[Int32] = @coreqc.Arbitrary::arbitrary(i, rs)
   build_queue(f, r)
 }
 
 ///|
-priv struct EqQueue(@laws.Equivalence[Queue]) derive(Debug)
+#derive(Debug)
+priv struct EqQueue(@laws.Equivalence[Queue])
 
 ///|
 impl @shrink.Shrink for EqQueue
 
 ///|
 impl @coreqc.Arbitrary for EqQueue with fn arbitrary(i, rs) {
-  fn split(xs : @list.List[Int], i) {
+  fn split(xs : @list.List[Int32], i) {
     (xs.take(i), xs.drop(i))
   }
 
-  fn from(xs : @list.List[Int]) {
-    let n = @coreqc.int_range(0, xs.length()).run(i, rs)
+  fn from(xs : @list.List[Int32]) {
+    let n = @coreqc.int_range(0, xs.length(), inclusive=false).run(i, rs)
     let (xs1, xs2) = split(xs, n)
     build_queue(xs1, xs2.rev())
   }
 
-  let z : @list.List[Int] = @coreqc.Arbitrary::arbitrary(i, rs)
+  let z : @list.List[Int32] = @coreqc.Arbitrary::arbitrary(i, rs)
   let lhs = from(z)
   let rhs = from(z)
-  EqQueue({ lhs, rhs })
+  EqQueue({ lhs, rhs, })
 }
 
 ///|

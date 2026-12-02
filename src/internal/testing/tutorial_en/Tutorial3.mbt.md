@@ -30,7 +30,7 @@ Let us start with the simplest case. For integers, default shrinking does not bl
 ```mbt check
 ///|
 test "shrink int sample" {
-  json_inspect(@shrink.Shrink::shrink(100), content=[99, 97, 94, 88, 75, 50, 0])
+  json_inspect(@shrink.Shrink::shrink(100), content=[50, 75, 88, 94, 97, 99, 0])
 }
 ```
 
@@ -40,35 +40,39 @@ Now consider a more realistic example. Suppose we write a broken removal functio
 
 ```mbt check
 ///|
-fn remove_first_only(arr : Array[Int], x : Int) -> Array[Int] {
+fn remove_first_only(arr : Array[Int32], x : Int32) -> Array[Int32] {
   guard arr.search(x) is Some(i) else { arr }
   arr.remove(i) |> ignore
   arr
 }
 
 ///|
-fn prop_remove_all(iarr : (Int, Array[Int])) -> Bool {
+fn prop_remove_all(iarr : (Int32, Array[Int32])) -> Bool {
   let (x, arr) = iarr
-  !remove_first_only(arr, x).contains(x)
+  !remove_first_only(arr.copy(), x).contains(x)
 }
 
 ///|
 test "default shrink for tuple and array" {
-  let x = @qc.quick_check_fn_silence(prop_remove_all, verbose=true)
+  let prop = @qc.forall_shrink(
+    @coreqc.pure((0, [0, 0, -1])),
+    @shrink.Shrink::shrink,
+    prop_remove_all,
+  )
   inspect(
-    x,
+    @qc.quick_check_silence(prop, verbose=true),
     content=(
-      #|*** [8/0/100] Failed! Falsified.
+      #|*** [0/0/100] Failed! Falsified.
       #|Seed: 37
       #|Counterexample:
       #|(0, [0, 0])
-      #|Shrinks: 1 successful, 1 unsuccessful, 1 final attempts
+      #|Shrinks: 2 successful, 3 unsuccessful, 2 final attempts
     ),
   )
 }
 ```
 
-Here `quick_check_fn` combines the default strategies for tuples, arrays, and integers automatically. The integer moves toward `0`, while the array tries to drop irrelevant elements before shrinking the ones that still matter. The final counterexample is `(0, [0, 0, -1])`. That is already quite small, and it points straight at the issue: `remove_first_only` does not handle repeated `0`s correctly.
+Here `@qc.forall_shrink` applies the default tuple shrinker to a known failing input. The property copies the array so the shrinker can still see the original values. Shrinking drops the irrelevant `-1` and leaves `(0, [0, 0])`. Both zeros are needed to demonstrate the bug.
 
 Default shrinking works well in many common cases, but it is still a search process and cannot run forever. Both `@qc.quick_check` and `@qc.quick_check_fn` expose `max_shrinks` to cap the shrinking budget. This matters most when inputs are large and the shrink tree is wide. As always, there is an engineering trade-off between finding a smaller counterexample and getting feedback quickly.
 
@@ -98,13 +102,13 @@ Here is a simple example. Suppose the input domain is "non-negative even integer
 
 ```mbt check
 ///|
-fn shrink_even_nat(x : Int) -> Iter[Int] {
+fn shrink_even_nat(x : Int32) -> Iter[Int32] {
   @shrink.Shrink::shrink(x).filter(y => y >= 0 && y % 2 == 0)
 }
 
 ///|
 test "forall_shrink keeps even invariant" {
-  let gen = @coreqc.int_range(0, 100).map(x => x * 2)
+  let gen = @coreqc.int_range(0, 100, inclusive=false).map(x => x * 2)
   let prop = @qc.forall_shrink(gen, shrink_even_nat, x => x < 20)
   @qc.quick_check(prop, expect=Fail)
 }
@@ -125,7 +129,7 @@ test "shrinking starts from explicit value" {
     content=(
       #|*** [0/0/100] Failed! Falsified.
       #|Seed: 37
-      #|Shrinks: 11 successful, 0 unsuccessful, 1 final attempts
+      #|Shrinks: 3 successful, 1 unsuccessful, 1 final attempts
     ),
   )
 }
@@ -194,7 +198,7 @@ test "shrink sorted array" {
   debug_inspect(
     [..s],
     content=(
-      #|[[3, 5], [1, 5], [1, 3], [0, 3, 5], [1, 2, 5], [1, 3, 4], [1, 3, 3]]
+      #|[[3, 5], [1, 5], [1, 3], [0, 3, 5], [1, 2, 5], [1, 3, 3], [1, 3, 4]]
     ),
   )
 }
@@ -205,7 +209,9 @@ Once we attach this shrinker to a property, we get a shrinking process that pres
 ```mbt check
 ///|
 test "forall_shrink for sorted array" {
-  let gen = @coreqc.int_range(0, 9).array_with_size(6).map(a => a..sort())
+  let gen = @coreqc.int_range(0, 9, inclusive=false)
+    .array_with_size(6)
+    .map(a => a..sort())
   let prop = @qc.forall_shrink(gen, x => shrink_sorted_array(x, lo=0, hi=10), xs => {
     xs.length() < 3
   })
@@ -241,9 +247,7 @@ test "counterexample adds derived information" {
   let prop = @qc.forall(@coreqc.pure((0, [0, 0, -1])), iarr => {
     let (x, arr) = iarr
     let out = remove_first_only(arr.copy(), x)
-    @qc.property(!out.contains(x)).counterexample(
-      "after remove: \{to_repr(out)}",
-    )
+    @qc.property(!out.contains(x)).counterexample("after remove: \{Repr(out)}")
   })
   let r = @qc.quick_check_silence(prop, verbose=true)
   inspect(
@@ -272,14 +276,14 @@ QuickCheck provides three common tools for inspecting sampled data: `label`, `cl
 
 ```mbt check
 ///|
-fn t3_prop_rev_list(xs : @list.List[Int]) -> Bool {
+fn t3_prop_rev_list(xs : @list.List[Int32]) -> Bool {
   xs.rev().rev() == xs
 }
 
 ///|
 test "classify list distribution" {
   let r = @qc.quick_check_silence(
-    @qc.Arrow((xs : @list.List[Int]) => {
+    @qc.Arrow((xs : @list.List[Int32]) => {
       @qc.property(t3_prop_rev_list(xs))
       .classify(xs.length() > 5, "long list")
       .classify(xs.length() <= 5, "short list")
@@ -290,8 +294,8 @@ test "classify list distribution" {
     content=(
       #|+++ [100/0/100] Ok, passed!
       #|Coverage:
-      #|79% : long list
-      #|21% : short list
+      #|81% : long list
+      #|19% : short list
     ),
   )
 }
@@ -312,13 +316,13 @@ Consider a mild example. Suppose we only want to test non-empty lists, so we add
 ```mbt check
 ///|
 test "discard on non-empty lists" {
-  let prop_non_empty = (xs : @list.List[Int]) => {
+  let prop_non_empty = (xs : @list.List[Int32]) => {
     @qc.property(!xs.is_empty()).filter(!xs.is_empty())
   }
   inspect(
     @qc.quick_check_silence(@qc.Arrow(prop_non_empty)),
     content=(
-      #|+++ [100/40/100] Ok, passed!
+      #|+++ [100/35/100] Ok, passed!
     ),
   )
 }
@@ -331,7 +335,7 @@ In the extreme case, the test may give up entirely:
 ```mbt check
 ///|
 test "reject all gives up" {
-  let prop_reject = (_x : Int) => @qc.property(true).filter(false)
+  let prop_reject = (_x : Int32) => @qc.property(true).filter(false)
   inspect(
     @qc.quick_check_silence(@qc.Arrow(prop_reject), expect=GaveUp),
     content=(
@@ -366,7 +370,7 @@ The constraint here is not `Arbitrary + Shrink`, but `Enumerable`. SmallCheck is
 ///|
 test "small check fails on first non-zero int" {
   let r = @feat.small_check_silence(
-    (x : Int) => x == 0,
+    (x : Int32) => x == 0,
     max_size=5,
     verbose=true,
   )
@@ -405,10 +409,11 @@ The second point is especially important for recursive data types. If recursion 
 
 ```mbt check
 ///|
+#derive(Eq, Debug)
 enum PeanoNat {
   PZero
   PSucc(PeanoNat)
-} derive(Eq, Debug)
+}
 
 ///|
 impl @feat.Enumerable for PeanoNat with fn enumerate() {

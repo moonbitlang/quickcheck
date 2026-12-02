@@ -1,5 +1,5 @@
 ///|
-let global_counter : Ref[Int] = @ref.new(0)
+let global_counter : Ref[Int32] = Ref(0)
 
 // Generate a fresh name
 
@@ -40,7 +40,7 @@ pub fn fresh_name() -> String {
 /// test {
 ///   let xs = @list.List([1, 2, 3, 4, 5, 6])
 ///   debug_inspect(
-///     removes_list(2, 6, xs),
+///     @utils.removes_list(2, 6, xs),
 ///     content=(
 ///       #|<List: [<List: [3, 4, 5, 6]>, <List: [1, 2, 5, 6]>]>
 ///     ),
@@ -48,19 +48,21 @@ pub fn fresh_name() -> String {
 /// }
 /// ```
 pub fn[T] removes_list(
-  k : Int,
-  n : Int,
+  k : Int32,
+  n : Int32,
   xs : @list.List[T],
 ) -> @list.List[@list.List[T]] {
   if k > n {
-    @list.empty()
+    List([])
   } else {
     let xs_drop = xs.drop(k)
     if xs_drop.is_empty() {
-      @list.empty()
+      List([])
     } else {
       let xs_take = xs.take(k)
-      removes_list(k, n - k, xs_drop).map(x => xs_take.concat(x)).add(xs_drop)
+      removes_list(k, n - k, xs_drop)
+      .map(x => xs_take.concat(x))
+      .prepend(xs_drop)
     }
   }
 }
@@ -73,13 +75,13 @@ pub fn[T] removes_list(
 ///
 /// ```mbt check
 /// test {
-///   @debug.assert_eq(removes_array(2, 6, [1, 2, 3, 4, 5, 6]), [
+///   @debug.assert_eq(@utils.removes_array(2, 6, [1, 2, 3, 4, 5, 6]), [
 ///     [3, 4, 5, 6],
 ///     [1, 2, 5, 6],
 ///   ])
 /// }
 /// ```
-pub fn[T] removes_array(k : Int, n : Int, xs : Array[T]) -> Array[Array[T]] {
+pub fn[T] removes_array(k : Int32, n : Int32, xs : Array[T]) -> Array[Array[T]] {
   if k > n {
     []
   } else {
@@ -108,7 +110,7 @@ pub fn[T] removes_array(k : Int, n : Int, xs : Array[T]) -> Array[Array[T]] {
 /// ```mbt check
 /// test {
 ///   debug_inspect(
-///     apply_while_list(16, z => z / 2, z => z > 0),
+///     @utils.apply_while_list(16, z => z / 2, z => z > 0),
 ///     content=(
 ///       #|<List: [1, 2, 4, 8]>
 ///     ),
@@ -120,10 +122,10 @@ pub fn[T] apply_while_list(
   f : (T) -> T,
   cond : (T) -> Bool,
 ) -> @list.List[T] {
-  for acc = x, lst = @list.empty() {
+  for acc = x, lst = @list.List([]) {
     let next = f(acc)
     if cond(next) {
-      continue next, lst.add(next)
+      continue next, lst.prepend(next)
     } else {
       break lst
     }
@@ -136,7 +138,9 @@ pub fn[T] apply_while_list(
 ///
 /// ```mbt check
 /// test {
-///   @debug.assert_eq(apply_while_array(16, z => z / 2, z => z > 0), [1, 2, 4, 8])
+///   @debug.assert_eq(@utils.apply_while_array(16, z => z / 2, z => z > 0), [
+///     1, 2, 4, 8,
+///   ])
 /// }
 /// ```
 pub fn[T] apply_while_array(
@@ -167,7 +171,7 @@ pub fn[T] id(x : T) -> T = "%identity"
 ///
 /// ```mbt check
 /// test {
-///   let always_seven : (Int) -> Int = const_(7)
+///   let always_seven : (Int32) -> Int32 = @utils.const_(7)
 ///   assert_eq(always_seven(0), 7)
 ///   assert_eq(always_seven(999), 7)
 /// }
@@ -191,9 +195,9 @@ pub fn[A, B, C] pair_function(f : (A, B) -> C) -> ((A, B)) -> C {
 ///
 /// ```mbt check
 /// test {
-///   let sub = (a : Int, b : Int) => a - b
+///   let sub = (a : Int32, b : Int32) => a - b
 ///   assert_eq(sub(3, 10), -7)
-///   assert_eq(flip(sub)(3, 10), 7)
+///   assert_eq(@utils.flip(sub)(3, 10), 7)
 /// }
 /// ```
 pub fn[M, N, Z] flip(f : (M, N) -> Z) -> (N, M) -> Z {

@@ -52,7 +52,7 @@ pub trait Shrink {
 ```mbt check
 ///|
 test "shrink int sample" {
-  json_inspect(@shrink.Shrink::shrink(100), content=[99, 97, 94, 88, 75, 50, 0])
+  json_inspect(@shrink.Shrink::shrink(100), content=[50, 75, 88, 94, 97, 99, 0])
 }
 ```
 
@@ -65,39 +65,41 @@ test "shrink int sample" {
 
 ```mbt check
 ///|
-fn remove_first_only(arr : Array[Int], x : Int) -> Array[Int] {
+fn remove_first_only(arr : Array[Int32], x : Int32) -> Array[Int32] {
   guard arr.search(x) is Some(i) else { arr }
   arr.remove(i) |> ignore
   arr
 }
 
 ///|
-fn prop_remove_all(iarr : (Int, Array[Int])) -> Bool {
+fn prop_remove_all(iarr : (Int32, Array[Int32])) -> Bool {
   let (x, arr) = iarr
-  !remove_first_only(arr, x).contains(x)
+  !remove_first_only(arr.copy(), x).contains(x)
 }
 
 ///|
 test "default shrink for tuple and array" {
-  let x = @qc.quick_check_fn_silence(prop_remove_all, verbose=true)
+  let prop = @qc.forall_shrink(
+    @coreqc.pure((0, [0, 0, -1])),
+    @shrink.Shrink::shrink,
+    prop_remove_all,
+  )
   inspect(
-    x,
+    @qc.quick_check_silence(prop, verbose=true),
     content=(
-      #|*** [8/0/100] Failed! Falsified.
+      #|*** [0/0/100] Failed! Falsified.
       #|Seed: 37
       #|Counterexample:
       #|(0, [0, 0])
-      #|Shrinks: 1 successful, 1 unsuccessful, 1 final attempts
+      #|Shrinks: 2 successful, 3 unsuccessful, 2 final attempts
     ),
   )
 }
 ```
 
-这里 `quick_check_fn` 会自动组合元组、数组与整数的默认 shrink 逻辑。
-直观地说，`Int` 会不断尝试向 `0` 靠拢，数组则会优先删去无关元素，
-最后再缩减仍然必要的位置。最终反例是 `(0, [0, 0, -1])`，
-它已经很小，并且直接指出了问题核心：
-`remove_first_only` 没有正确处理数组里多个 `0` 的情况。
+这里用 `@qc.forall_shrink` 对已知会失败的输入应用元组的默认缩减逻辑。
+性质先复制数组，让缩减器仍能读取原始值。缩减移除了无关的 `-1`，留下 `(0, [0, 0])`。
+这两个 `0` 足以复现缺陷。
 
 默认 shrink 在大多数基础场景已经足够好，但它也不是无限制运行的。
 `@qc.quick_check` 与 `@qc.quick_check_fn` 都提供了 `max_shrinks`
@@ -138,13 +140,13 @@ fn[P : Testable, T] @qc.shrinking(
 
 ```mbt check
 ///|
-fn shrink_even_nat(x : Int) -> Iter[Int] {
+fn shrink_even_nat(x : Int32) -> Iter[Int32] {
   @shrink.Shrink::shrink(x).filter(y => y >= 0 && y % 2 == 0)
 }
 
 ///|
 test "forall_shrink keeps even invariant" {
-  let gen = @coreqc.int_range(0, 100).map(x => x * 2)
+  let gen = @coreqc.int_range(0, 100, inclusive=false).map(x => x * 2)
   let prop = @qc.forall_shrink(gen, shrink_even_nat, x => x < 20)
   @qc.quick_check(prop, expect=Fail)
 }
@@ -237,7 +239,7 @@ test "shrink sorted array" {
   debug_inspect(
     [..s],
     content=(
-      #|[[3, 5], [1, 5], [1, 3], [0, 3, 5], [1, 2, 5], [1, 3, 4], [1, 3, 3]]
+      #|[[3, 5], [1, 5], [1, 3], [0, 3, 5], [1, 2, 5], [1, 3, 3], [1, 3, 4]]
     ),
   )
 }
@@ -248,7 +250,9 @@ test "shrink sorted array" {
 ```mbt check
 ///|
 test "forall_shrink for sorted array" {
-  let gen = @coreqc.int_range(0, 9).array_with_size(6).map(a => a..sort())
+  let gen = @coreqc.int_range(0, 9, inclusive=false)
+    .array_with_size(6)
+    .map(a => a..sort())
   let prop = @qc.forall_shrink(gen, x => shrink_sorted_array(x, lo=0, hi=10), xs => {
     xs.length() < 3
   })
@@ -297,9 +301,7 @@ test "counterexample adds derived information" {
   let prop = @qc.forall(@coreqc.pure((0, [0, 0, -1])), iarr => {
     let (x, arr) = iarr
     let out = remove_first_only(arr.copy(), x)
-    @qc.property(!out.contains(x)).counterexample(
-      "after remove: \{to_repr(out)}",
-    )
+    @qc.property(!out.contains(x)).counterexample("after remove: \{Repr(out)}")
   })
   let r = @qc.quick_check_silence(prop, verbose=true)
   inspect(
@@ -341,14 +343,14 @@ QuickCheck 提供了 `label`、`classify` 与 `collect` 三个常用接口来观
 
 ```mbt check
 ///|
-fn t3_prop_rev_list(xs : @list.List[Int]) -> Bool {
+fn t3_prop_rev_list(xs : @list.List[Int32]) -> Bool {
   xs.rev().rev() == xs
 }
 
 ///|
 test "classify list distribution" {
   let r = @qc.quick_check_silence(
-    @qc.Arrow((xs : @list.List[Int]) => {
+    @qc.Arrow((xs : @list.List[Int32]) => {
       @qc.property(t3_prop_rev_list(xs))
       .classify(xs.length() > 5, "long list")
       .classify(xs.length() <= 5, "short list")
@@ -359,8 +361,8 @@ test "classify list distribution" {
     content=(
       #|+++ [100/0/100] Ok, passed!
       #|Coverage:
-      #|79% : long list
-      #|21% : short list
+      #|81% : long list
+      #|19% : short list
     ),
   )
 }
@@ -393,13 +395,13 @@ test "classify list distribution" {
 ```mbt check
 ///|
 test "discard on non-empty lists" {
-  let prop_non_empty = (xs : @list.List[Int]) => {
+  let prop_non_empty = (xs : @list.List[Int32]) => {
     @qc.property(!xs.is_empty()).filter(!xs.is_empty())
   }
   inspect(
     @qc.quick_check_silence(@qc.Arrow(prop_non_empty)),
     content=(
-      #|+++ [100/40/100] Ok, passed!
+      #|+++ [100/35/100] Ok, passed!
     ),
   )
 }
@@ -414,7 +416,7 @@ test "discard on non-empty lists" {
 ```mbt check
 ///|
 test "reject all gives up" {
-  let prop_reject = (_x : Int) => @qc.property(true).filter(false)
+  let prop_reject = (_x : Int32) => @qc.property(true).filter(false)
   inspect(
     @qc.quick_check_silence(@qc.Arrow(prop_reject), expect=GaveUp),
     content=(
@@ -464,7 +466,7 @@ pub fn[A : @feat.Enumerable + Debug, B : Testable] @feat.small_check(
 ///|
 test "small check fails on first non-zero int" {
   let r = @feat.small_check_silence(
-    fn(x : Int) { x == 0 },
+    fn(x : Int32) { x == 0 },
     max_size=5,
     verbose=true,
   )
@@ -520,10 +522,11 @@ pub fn[T] @feat.Enumerate::at(Self[T], BigInt) -> T
 
 ```mbt check
 ///|
+#derive(Eq, Debug)
 enum Nat {
   Zero
   Succ(Nat)
-} derive(Eq, Debug)
+}
 
 ///|
 impl @feat.Enumerable for Nat with fn enumerate() {

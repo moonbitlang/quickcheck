@@ -14,10 +14,11 @@
 ///
 /// Primary constructor: `Rose(val, branch)`. `Rose::new` is kept as a
 /// deprecated alias for callers that haven't migrated yet.
+#derive(Debug)
 pub struct Rose[T] {
   val : T
   branch : Iter[Rose[T]]
-} derive(Debug)
+}
 
 ///|
 /// Deprecated: prefer the primary constructor `Rose(val, branch)`.
@@ -26,7 +27,7 @@ pub struct Rose[T] {
 // TODO(upstream): as_free_fn(deprecated="Use Rose(...) directly")
 // the attribute unknown is unclear, should report `unused attribute`? 
 pub fn[T] Rose::Rose(val : T, branch : Iter[Rose[T]]) -> Rose[T] {
-  { val, branch }
+  { val, branch, }
 }
 
 ///|
@@ -38,7 +39,7 @@ pub fn[T] Rose::Rose(val : T, branch : Iter[Rose[T]]) -> Rose[T] {
 ///
 /// ```mbt check
 /// test {
-///   let nested : Rose[Rose[Int]] = pure(pure(42))
+///   let nested : @rose.Rose[@rose.Rose[Int32]] = @rose.pure(@rose.pure(42))
 ///   @debug.assert_eq(nested.join().iter().collect(), [42])
 /// }
 /// ```
@@ -54,7 +55,7 @@ pub fn[T] Rose::join(self : Rose[Rose[T]]) -> Rose[T] {
 ///
 /// ```mbt check
 /// test {
-///   let r : Rose[String] = pure("hello")
+///   let r : @rose.Rose[String] = @rose.pure("hello")
 ///   assert_eq(r.val, "hello")
 ///   assert_eq(r.branch.collect().length(), 0)
 /// }
@@ -70,7 +71,7 @@ pub fn[T] pure(val : T) -> Rose[T] {
 ///
 /// ```mbt check
 /// test {
-///   let tree = @rose.Rose(1, [|pure(2), pure(3)|])
+///   let tree = @rose.Rose(1, [|@rose.pure(2), @rose.pure(3)|])
 ///   let doubled = tree.fmap(x => x * 2)
 ///   @debug.assert_eq(doubled.iter().collect(), [2, 4, 6])
 /// }
@@ -118,21 +119,21 @@ test "iter is lazy over an infinite-width tree" {
 
 ///|
 /// Depth is unbounded: spine(n) has exactly one child, spine(n+1).
-/// The `branch` field is a lazy `Iter::new(...)` so the recursive call
+/// The `branch` field is a lazy `Iter(...)` so the recursive call
 /// is only forced when the outer iterator pulls a value. If
 /// `Rose::iter` were not lazy, building spine(0) or calling .iter() on
 /// it would non-terminate.
 test "iter is lazy over an infinite-depth spine" {
-  fn spine(n : Int) -> Rose[Int] {
+  fn spine(n : Int32) -> Rose[Int32] {
     let mut pulled = false
-    let branch : Iter[Rose[Int]] = Iter::new() <| () => {
+    let branch : Iter[Rose[Int32]] = Iter(() => {
       if pulled {
         None
       } else {
         pulled = true
         Some(spine(n + 1))
       }
-    }
+    })
     Rose(n, branch)
   }
 

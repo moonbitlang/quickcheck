@@ -1,13 +1,14 @@
 ///|
 /// Wraps an `Array[T]` guaranteed to be non-empty. Shrinks without
 /// producing the empty array.
-pub(all) struct NonEmptyArray[T](Array[T]) derive(Eq)
+#derive(Eq)
+pub(all) struct NonEmptyArray[T](Array[T])
 
 ///|
 pub impl[T : Debug] Debug for NonEmptyArray[T] with fn to_repr(self) {
   @debug.Repr::opaque_(
     "NonEmptyArray",
-    @debug.Repr::array(self.0.map(x => @debug.to_repr(x))),
+    @debug.Repr::array(self.0.map(x => Repr(x))),
   )
 }
 
@@ -31,7 +32,7 @@ pub impl[T : @shrink.Shrink] @shrink.Shrink for NonEmptyArray[T] with fn shrink(
 
 ///|
 test "NonEmptyArray[Int] generates non-empty arrays" {
-  let gen : @coreqc.Generator[NonEmptyArray[Int]] = arbitrary_generator()
+  let gen : @coreqc.Generator[NonEmptyArray[Int32]] = arbitrary_generator()
   let samples = gen.samples(size=20)
   assert_true(samples.all(x => x.0.length() > 0))
 }
@@ -50,13 +51,14 @@ test "NonEmptyArray[Int] debug output keeps wrapper name" {
 ///|
 /// Wraps a `List[T]` guaranteed to be non-empty. Shrinks without
 /// producing the empty list.
-pub(all) struct NonEmptyList[T](@list.List[T]) derive(Eq)
+#derive(Eq)
+pub(all) struct NonEmptyList[T](@list.List[T])
 
 ///|
 pub impl[T : Debug] Debug for NonEmptyList[T] with fn to_repr(self) {
   @debug.Repr::opaque_(
     "NonEmptyList",
-    @debug.Repr::array(self.0.to_array().map(x => @debug.to_repr(x))),
+    @debug.Repr::array(self.0.to_array().map(x => Repr(x))),
   )
 }
 
@@ -80,7 +82,7 @@ pub impl[T : @shrink.Shrink] @shrink.Shrink for NonEmptyList[T] with fn shrink(
 
 ///|
 test "NonEmptyList[Int] generates non-empty lists" {
-  let gen : @coreqc.Generator[NonEmptyList[Int]] = arbitrary_generator()
+  let gen : @coreqc.Generator[NonEmptyList[Int32]] = arbitrary_generator()
   let samples = gen.samples(size=20)
   assert_true(samples.all(x => !x.0.is_empty()))
 }
@@ -94,13 +96,14 @@ test "NonEmptyList[Int] shrinks without producing empty" {
 ///|
 /// Wraps an `Array[T]` guaranteed to be sorted. Generation produces a
 /// random array then sorts it; shrinking preserves the sort invariant.
-pub(all) struct SortedArray[T](Array[T]) derive(Eq)
+#derive(Eq)
+pub(all) struct SortedArray[T](Array[T])
 
 ///|
 pub impl[T : Debug] Debug for SortedArray[T] with fn to_repr(self) {
   @debug.Repr::opaque_(
     "SortedArray",
-    @debug.Repr::array(self.0.map(x => @debug.to_repr(x))),
+    @debug.Repr::array(self.0.map(x => Repr(x))),
   )
 }
 
@@ -115,7 +118,7 @@ pub impl[T : @coreqc.Arbitrary + Compare] @coreqc.Arbitrary for SortedArray[T] w
 }
 
 ///|
-pub impl @shrink.Shrink for SortedArray[Int] with fn shrink(self) {
+pub impl @shrink.Shrink for SortedArray[Int32] with fn shrink(self) {
   @shrink.Shrink::shrink(self.0)
   .filter(a => a.is_sorted())
   .map(a => SortedArray(a))
@@ -123,7 +126,7 @@ pub impl @shrink.Shrink for SortedArray[Int] with fn shrink(self) {
 
 ///|
 test "SortedArray[Int] generates sorted arrays" {
-  let gen : @coreqc.Generator[SortedArray[Int]] = arbitrary_generator()
+  let gen : @coreqc.Generator[SortedArray[Int32]] = arbitrary_generator()
   let samples = gen.samples(size=20)
   assert_true(samples.all(x => x.0.is_sorted()))
 }
@@ -137,13 +140,14 @@ test "SortedArray[Int] shrinks preserving sort" {
 
 ///|
 /// Wraps a `List[T]` guaranteed to be sorted.
-pub(all) struct SortedList[T](@list.List[T]) derive(Eq)
+#derive(Eq)
+pub(all) struct SortedList[T](@list.List[T])
 
 ///|
 pub impl[T : Debug] Debug for SortedList[T] with fn to_repr(self) {
   @debug.Repr::opaque_(
     "SortedList",
-    @debug.Repr::array(self.0.to_array().map(x => @debug.to_repr(x))),
+    @debug.Repr::array(self.0.to_array().map(x => Repr(x))),
   )
 }
 
@@ -158,7 +162,7 @@ pub impl[T : @coreqc.Arbitrary + Compare] @coreqc.Arbitrary for SortedList[T] wi
 }
 
 ///|
-pub impl @shrink.Shrink for SortedList[Int] with fn shrink(self) {
+pub impl @shrink.Shrink for SortedList[Int32] with fn shrink(self) {
   @shrink.Shrink::shrink(self.0)
   .filter(l => l.to_array().is_sorted())
   .map(l => SortedList(l))
@@ -166,7 +170,7 @@ pub impl @shrink.Shrink for SortedList[Int] with fn shrink(self) {
 
 ///|
 test "SortedList[Int] generates sorted lists" {
-  let gen : @coreqc.Generator[SortedList[Int]] = arbitrary_generator()
+  let gen : @coreqc.Generator[SortedList[Int32]] = arbitrary_generator()
   let samples = gen.samples(size=20)
   assert_true(samples.all(x => x.0.to_array().is_sorted()))
 }

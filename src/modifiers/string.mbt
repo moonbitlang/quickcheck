@@ -1,14 +1,14 @@
 ///|
-let unicode_scalar_count : Int = 0x110000 - 0x800
+let unicode_scalar_count : Int32 = 0x110000 - 0x800
 
 ///|
-fn string_length(size : Int, rs : @splitmix.RandomState) -> Int {
+fn string_length(size : Int32, rs : @splitmix.RandomState) -> Int32 {
   rs.next_positive_int() % (size + 1)
 }
 
 ///|
 fn string_with(
-  size : Int,
+  size : Int32,
   rs : @splitmix.RandomState,
   next_char : (@splitmix.RandomState) -> Char,
 ) -> String {
@@ -18,19 +18,20 @@ fn string_with(
 
 ///|
 fn arbitrary_ascii_char(rs : @splitmix.RandomState) -> Char {
-  Int::unsafe_to_char(rs.next_positive_int() % 128)
+  Int32::unsafe_to_char(rs.next_positive_int() % 128)
 }
 
 ///|
 fn arbitrary_unicode_char(rs : @splitmix.RandomState) -> Char {
   let idx = rs.next_positive_int() % unicode_scalar_count
   let codepoint = if idx < 0xD800 { idx } else { idx + 0x800 }
-  Int::unsafe_to_char(codepoint)
+  Int32::unsafe_to_char(codepoint)
 }
 
 ///|
 /// Wraps a `String` whose characters are ASCII codepoints (`0..127`)
-pub(all) struct ASCIIString(String) derive(Eq)
+#derive(Eq)
+pub(all) struct ASCIIString(String)
 
 ///|
 pub impl Debug for ASCIIString with fn to_repr(self) {
@@ -52,7 +53,8 @@ pub impl @shrink.Shrink for ASCIIString with fn shrink(self) {
 ///|
 /// Wraps a `String` whose characters are Unicode scalar values. The generated
 /// string never contains UTF-16 surrogate codepoints.
-pub(all) struct UnicodeString(String) derive(Eq)
+#derive(Eq)
+pub(all) struct UnicodeString(String)
 
 ///|
 pub impl Debug for UnicodeString with fn to_repr(self) {
@@ -75,7 +77,8 @@ pub impl @shrink.Shrink for UnicodeString with fn shrink(self) {
 /// Wraps a printable Unicode `String`, corresponding to Haskell
 /// QuickCheck's printable string modifier under the MoonBit name
 /// `PrintableString`.
-pub(all) struct PrintableString(String) derive(Eq)
+#derive(Eq)
+pub(all) struct PrintableString(String)
 
 ///|
 pub impl Debug for PrintableString with fn to_repr(self) {
@@ -86,7 +89,7 @@ pub impl Debug for PrintableString with fn to_repr(self) {
 pub impl @coreqc.Arbitrary for PrintableString with fn arbitrary(size, rs) {
   PrintableString(
     string_with(size, rs, rst => {
-      Int::unsafe_to_char(0x20 + rst.next_positive_int() % (0x7f - 0x20))
+      Int32::unsafe_to_char(0x20 + rst.next_positive_int() % (0x7f - 0x20))
     }),
   )
 }

@@ -1,8 +1,9 @@
 ///|
+#derive(Debug)
 priv enum Nat {
   Zero
   Succ(Nat)
-} derive(Debug)
+}
 
 ///|
 impl @feat.Enumerable for Nat with fn enumerate() {

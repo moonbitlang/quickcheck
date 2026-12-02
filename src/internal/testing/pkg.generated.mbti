@@ -8,12 +8,13 @@ import {
 // Values
 pub fn empty_queue() -> Queue
 
-pub fn enqueue(Queue, Int) -> Queue
+pub fn enqueue(Queue, Int32) -> Queue
 
 // Errors
 
 // Types and methods
-type Queue derive(@debug.Debug)
+#derive(@debug.Debug)
+type Queue
 pub fn Queue::is_empty(Self) -> Bool
 
 // Type aliases

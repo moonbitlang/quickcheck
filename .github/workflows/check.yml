@@ -46,10 +46,8 @@ jobs:
         run: |
           moon version --all
 
-      - name: install module dependencies
-        run: |
-          moon update
-          moon install
+      - name: moon update
+        run: moon update
 
       - name: moon check
         run: moon check --deny-warn
@@ -77,10 +75,6 @@ jobs:
         run: |
           moon test --target all
           moon test --target all --release
-
-      - name: moon test --doc
-        run: |
-          moon test --doc
 
   moon-json-format-check:
     runs-on: ubuntu-latest

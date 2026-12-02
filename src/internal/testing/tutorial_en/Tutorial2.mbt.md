@@ -30,13 +30,13 @@ Let’s start with a class of simple generators—the building blocks of more co
 
 ### Range Control
 
-In PBT, the commonest starting point is modeling the range of values for primitive types—more precisely, constraining the domain of an ordered type. For integers, we might only care about a certain interval; for characters, we might focus on a specific range or category. In QuickCheck, we have functions such as `@coreqc.int_range` and `@coreqc.int_range mapped to Char` for constraining value domains. For specialized integer types (small, non-negative, negative, positive), use the modifiers package: `@modifiers.Small[Int]`, `@modifiers.NonNegative[Int]`, `@modifiers.Negative[Int]`, `@modifiers.Positive[Int]`. In practice, we usually use these generators to restrict inputs to the range allowed by the intended semantics, and then rely on the property to validate higher-level relationships.
+In PBT, the commonest starting point is modeling the range of values for primitive types—more precisely, constraining the domain of an ordered type. For integers, we might only care about a certain interval; for characters, we might focus on a specific range or category. QuickCheck provides `@coreqc.int_range` and `@coreqc.char_range` for these domains. Pass `inclusive=false` to exclude the upper bound or `inclusive=true` to include it. For specialized integer types (small, non-negative, negative, positive), use the modifiers package: `@modifiers.Small[Int]`, `@modifiers.NonNegative[Int]`, `@modifiers.Negative[Int]`, `@modifiers.Positive[Int]`. In practice, we usually use these generators to restrict inputs to the range allowed by the intended semantics, and then rely on the property to validate higher-level relationships.
 
 ```mbt check
 ///|
 test "gen @coreqc.int_range invariant" {
-  let gen = @coreqc.int_range(-10, 10)
-  let prop = @qc.forall(gen, x => x >= -10 && x <= 10)
+  let gen = @coreqc.int_range(-10, 10, inclusive=false)
+  let prop = @qc.forall(gen, x => x >= -10 && x < 10)
   @qc.quick_check(prop)
 }
 ```
@@ -54,15 +54,16 @@ test "gen @coreqc.pure value" {
 
 ### Deriving Generators with Arbitrary
 
-`Arbitrary` is an important trait in QuickCheck: it defines how to generate random values for a given type. The MoonBit compiler has built-in support for automatically deriving `Arbitrary` instances, producing a default random generator for simplest types. You only need to write `derive(Arbitrary)`.
+`Arbitrary` is an important trait in QuickCheck: it defines how to generate random values for a given type. The MoonBit compiler has built-in support for automatically deriving `Arbitrary` instances, producing a default random generator for simplest types. Place `#derive(Arbitrary)` before the type declaration.
 
 ```mbt check
 ///|
+#derive(Arbitrary, Debug)
 enum Color {
   Red
   Green
   Blue
-} derive(Arbitrary, Debug)
+}
 ```
 
 If a type already has an `Arbitrary` instance, then `@coreqc.Generator::spawn` can produce a generator with the default distribution. This matches the implicit generation logic used by `@qc.quick_check_fn`, but it also allows us to insert the generator explicitly into `@qc.forall`. That keeps generator composition structurally clear, and still lets us layer additional constraints on top.
@@ -73,19 +74,30 @@ test "gen spawn for arbitrary" {
   let gc : @coreqc.Generator[Color] = Generator((size, state) => {
     @coreqc.Arbitrary::arbitrary(size, state)
   })
-  let gen : @coreqc.Generator[Int] = Generator((size, state) => {
+  let gen : @coreqc.Generator[Int32] = Generator((size, state) => {
     @coreqc.Arbitrary::arbitrary(size, state)
   })
   debug_inspect(
     gc.samples(size=5),
     content=(
-      #|[Green, Green, Green, Blue, Red, Green, Green, Green, Red, Blue]
+      #|[Blue, Red, Green, Blue, Green, Blue, Green, Blue, Blue, Green]
     ),
   )
   debug_inspect(
     gen.samples(),
     content=(
-      #|[66, 84, -16, -93, 10, 2, -58, 34, 85, 92]
+      #|[
+      #|  -1757125880,
+      #|  -2,
+      #|  -1,
+      #|  534197635,
+      #|  -1073741824,
+      #|  0,
+      #|  392092036,
+      #|  1438444890,
+      #|  90462686,
+      #|  33554432,
+      #|]
     ),
   )
 }
@@ -98,28 +110,27 @@ When a task involves collection structures, a basic generator needs to express b
 ```mbt check
 ///|
 test "gen array_with_size" {
-  let gen = @coreqc.int_range(0, 9).array_with_size(5)
+  let gen = @coreqc.int_range(0, 9, inclusive=false).array_with_size(5)
   json_inspect(gen.samples(size=5), content=[
-    [0, 6, 0, 1, 8],
-    [0, 0, 6, 5, 7],
-    [8, 2, 0, 0, 2],
-    [4, 1, 4, 4, 1],
-    [8, 1, 1, 3, 0],
-    [5, 7, 3, 3, 0],
-    [6, 7, 8, 1, 8],
-    [8, 5, 1, 4, 5],
-    [1, 3, 4, 1, 4],
-    [3, 4, 6, 8, 0],
+    [1, 8, 4, 3, 8],
+    [5, 2, 8, 3, 4],
+    [8, 6, 2, 6, 6],
+    [4, 6, 6, 2, 5],
+    [6, 8, 6, 6, 0],
+    [3, 6, 6, 6, 6],
+    [5, 1, 5, 4, 2],
+    [7, 6, 3, 3, 7],
+    [2, 5, 5, 0, 8],
+    [6, 7, 4, 7, 2],
   ])
 }
 
 ///|
 test "gen array_with_size + map sample" {
-  let gen = @coreqc.int_range('a', 'f')
-    .map(Int::unsafe_to_char)
+  let gen = @coreqc.char_range('a', 'f', inclusive=false)
     .array_with_size(3)
     .map(xs => @list.List(xs))
-  json_inspect(gen.sample(), content=["b", "e", "a"])
+  json_inspect(gen.sample(), content=["b", "a", "e"])
 }
 ```
 
@@ -129,8 +140,8 @@ Multi-argument functions are the norm in real systems. `tutorial2_generator_pair
 ///|
 test "gen tutorial2_generator_pair for two args" {
   let gen = tutorial2_generator_pair(
-    @coreqc.int_range(-20, 20),
-    @coreqc.int_range(-20, 20),
+    @coreqc.int_range(-20, 20, inclusive=false),
+    @coreqc.int_range(-20, 20, inclusive=false),
   )
   let prop = @qc.forall(gen, p => {
     let (a, b) = p
@@ -145,7 +156,7 @@ The last key step in these building blocks is transformation. `@coreqc.Generator
 ```mbt check
 ///|
 test "gen fmap transform" {
-  let gen = @coreqc.int_range(0, 50).map(x => x * 2)
+  let gen = @coreqc.int_range(0, 50, inclusive=false).map(x => x * 2)
   let prop = @qc.forall(gen, x => x % 2 == 0)
   @qc.quick_check(prop)
 }
@@ -165,7 +176,7 @@ test "gen @coreqc.one_of mix" {
   let gen = @coreqc.one_of([
     @coreqc.pure(0),
     @coreqc.pure(1),
-    @coreqc.int_range(-10, 10),
+    @coreqc.int_range(-10, 10, inclusive=false),
   ])
   let prop = @qc.forall(gen, x => x >= -10 && x <= 10)
   @qc.quick_check(prop)
@@ -178,8 +189,8 @@ Uniform choice is often not ideal: real data usually has clear mainstream ranges
 ///|
 test "gen @coreqc.frequency weighted" {
   let gen = @coreqc.frequency([
-    (6, @coreqc.int_range(-3, 3)),
-    (1, @coreqc.int_range(-30, 30)),
+    (6, @coreqc.int_range(-3, 3, inclusive=false)),
+    (1, @coreqc.int_range(-30, 30, inclusive=false)),
   ])
   let prop = @qc.forall(gen, x => x >= -30 && x <= 30)
   @qc.quick_check(prop)
@@ -205,8 +216,8 @@ When multiple fields have dependencies, `@coreqc.Generator::bind` allows us to e
 ```mbt check
 ///|
 test "gen bind dependent" {
-  let gen = @coreqc.int_range(-10, 10).flat_map(base => {
-    @coreqc.int_range(0, 5).map(delta => (base, base + delta))
+  let gen = @coreqc.int_range(-10, 10, inclusive=false).flat_map(base => {
+    @coreqc.int_range(0, 5, inclusive=false).map(delta => (base, base + delta))
   })
   let prop = @qc.forall(gen, p => {
     let (a, b) = p
@@ -232,7 +243,9 @@ This section discusses how the `size` parameter affects data size and test compl
 ///|
 test "@qc.quick_check max_size" {
   let gen = @coreqc.sized(n => {
-    @coreqc.int_range(-100, 100).array_with_size(n).map(xs => @list.List(xs))
+    @coreqc.int_range(-100, 100, inclusive=false)
+    .array_with_size(n)
+    .map(xs => @list.List(xs))
   })
   let prop = @qc.forall(gen, xs => xs.length() >= 0)
   @qc.quick_check(prop, max_size=30)
@@ -249,7 +262,7 @@ test "@coreqc.sized array with explicit length" {
     let len = if n < 0 { 0 } else { n }
     tutorial2_generator_pair(
       @coreqc.pure(len),
-      @coreqc.int_range(0, 9).array_with_size(len),
+      @coreqc.int_range(0, 9, inclusive=false).array_with_size(len),
     )
   }
   debug_inspect(
@@ -258,106 +271,106 @@ test "@coreqc.sized array with explicit length" {
       #|(
       #|  100,
       #|  [
-      #|    5,
-      #|    8,
-      #|    0,
+      #|    1,
+      #|    3,
+      #|    3,
+      #|    7,
+      #|    1,
       #|    2,
       #|    4,
       #|    5,
+      #|    3,
+      #|    7,
+      #|    5,
+      #|    7,
+      #|    8,
+      #|    5,
+      #|    4,
+      #|    4,
+      #|    2,
       #|    0,
+      #|    3,
+      #|    1,
+      #|    3,
+      #|    2,
+      #|    2,
+      #|    5,
+      #|    4,
+      #|    1,
+      #|    0,
+      #|    5,
+      #|    0,
+      #|    1,
+      #|    4,
+      #|    3,
+      #|    4,
       #|    7,
       #|    0,
       #|    2,
+      #|    5,
+      #|    0,
+      #|    8,
+      #|    1,
+      #|    8,
+      #|    3,
+      #|    4,
+      #|    2,
+      #|    6,
+      #|    8,
+      #|    2,
+      #|    6,
+      #|    0,
+      #|    0,
+      #|    8,
+      #|    1,
+      #|    7,
+      #|    0,
+      #|    3,
+      #|    2,
+      #|    2,
+      #|    8,
+      #|    6,
+      #|    0,
+      #|    2,
+      #|    4,
+      #|    4,
+      #|    5,
       #|    1,
       #|    1,
       #|    3,
-      #|    1,
-      #|    0,
-      #|    5,
-      #|    2,
-      #|    0,
-      #|    2,
-      #|    1,
-      #|    5,
-      #|    6,
-      #|    5,
-      #|    5,
       #|    8,
-      #|    6,
+      #|    4,
+      #|    8,
+      #|    0,
       #|    2,
+      #|    5,
+      #|    1,
+      #|    0,
+      #|    8,
+      #|    1,
       #|    3,
-      #|    6,
-      #|    1,
       #|    7,
       #|    6,
+      #|    8,
+      #|    8,
       #|    3,
-      #|    1,
+      #|    4,
       #|    5,
+      #|    5,
+      #|    8,
+      #|    8,
+      #|    5,
+      #|    6,
+      #|    0,
       #|    3,
-      #|    0,
-      #|    7,
-      #|    4,
-      #|    5,
-      #|    6,
-      #|    4,
-      #|    0,
-      #|    7,
       #|    2,
-      #|    8,
       #|    0,
-      #|    7,
-      #|    8,
-      #|    8,
-      #|    8,
-      #|    8,
-      #|    8,
-      #|    7,
-      #|    5,
-      #|    7,
-      #|    2,
-      #|    1,
-      #|    8,
-      #|    7,
-      #|    1,
-      #|    1,
-      #|    4,
-      #|    1,
-      #|    6,
-      #|    4,
-      #|    0,
-      #|    0,
-      #|    4,
-      #|    6,
-      #|    7,
-      #|    7,
-      #|    2,
-      #|    5,
-      #|    1,
-      #|    5,
-      #|    3,
       #|    1,
       #|    2,
-      #|    6,
       #|    5,
-      #|    5,
-      #|    5,
-      #|    1,
-      #|    0,
-      #|    2,
-      #|    8,
-      #|    0,
-      #|    5,
-      #|    8,
       #|    4,
-      #|    2,
-      #|    6,
+      #|    5,
       #|    8,
-      #|    0,
-      #|    2,
-      #|    8,
-      #|    2,
-      #|    4,
-      #|    7,
       #|  ],
       #|)
     ),
@@ -371,7 +384,9 @@ When we want to restrict size without changing the generator’s structure, we c
 ///|
 test "resize clamps size" {
   let gen = @coreqc.sized(n => {
-    @coreqc.int_range(0, 9).array_with_size(n).map(xs => @list.List(xs))
+    @coreqc.int_range(0, 9, inclusive=false)
+    .array_with_size(n)
+    .map(xs => @list.List(xs))
   })
   let small = gen.resize(5)
   let prop = @qc.forall(small, xs => xs.length() == 5)
@@ -385,7 +400,9 @@ If we want size to vary with `size` but grow less steeply, we can use `@coreqc.G
 ///|
 test "scale slows growth" {
   let gen = @coreqc.sized(n => {
-    @coreqc.int_range(0, 9).array_with_size(n).map(xs => @list.List(xs))
+    @coreqc.int_range(0, 9, inclusive=false)
+    .array_with_size(n)
+    .map(xs => @list.List(xs))
   })
   let scaled = gen.scale(n => n / 2)
   let prop = @qc.forall(scaled, xs => xs.length() <= 20)
@@ -402,8 +419,8 @@ At this point we have range constraints, distribution control, and size control.
 ```mbt check
 ///|
 test "combinator sorted array with filter" {
-  fn is_non_decreasing(xs : Array[Int]) -> Bool {
-    fn go(i : Int) -> Bool {
+  fn is_non_decreasing(xs : Array[Int32]) -> Bool {
+    fn go(i : Int32) -> Bool {
       if i + 1 >= xs.length() {
         true
       } else {
@@ -414,7 +431,7 @@ test "combinator sorted array with filter" {
     go(0)
   }
 
-  let base = @coreqc.int_range(-8, 8).array_with_size(3)
+  let base = @coreqc.int_range(-8, 8, inclusive=false).array_with_size(3)
   let prop = @qc.forall(base, arr => {
     @qc.forall(@coreqc.elements(arr), x => {
       arr[0] <= x && x <= arr[arr.length() - 1]
@@ -432,7 +449,9 @@ When the discard rate is high, it’s usually better to move constraints into th
 ```mbt check
 ///|
 test "combinator sorted array constructor" {
-  let gen = @coreqc.int_range(-30, 30).array_with_size(5).map(a => a..sort())
+  let gen = @coreqc.int_range(-30, 30, inclusive=false)
+    .array_with_size(5)
+    .map(a => a..sort())
   let prop = @qc.forall(gen, arr => {
     @qc.forall(@coreqc.elements(arr), x => {
       arr[0] <= x && x <= arr[arr.length() - 1]
@@ -459,18 +478,23 @@ QuickCheck’s `Gen` has an implicit `size` parameter: as the number of tests in
 
 ```mbt check
 ///|
-fn[T] _gen_t() -> @coreqc.Generator[T] {
-  letrec go = (s : Int) => {
-    match s {
-      0 => ... // base case
-      _n => ... // recursive case, can call go(n - 1) for smaller substructures
+fn[T] _gen_t(
+  base : @coreqc.Generator[T],
+  next_layer : (@coreqc.Generator[T]) -> @coreqc.Generator[T],
+) -> @coreqc.Generator[T] {
+  fn go(size : Int32) -> @coreqc.Generator[T] {
+    if size <= 0 {
+      base
+    } else {
+      next_layer(go(size - 1))
     }
   }
+
   @coreqc.sized(go)
 }
 ```
 
-If you don’t want to "subtract 1 at every level", you can also split `n` into left and right sub-sizes (this is the standard pattern for trees, graphs, and ASTs): `let k = int_range(0, n - 1)`, use `k` on the left and `n - 1 - k` on the right. This tends to produce a more natural shape than always growing one-sided in depth. Alternatively, you can use `go(n / 2)` to slow growth.
+If you don’t want to "subtract 1 at every level", you can also split `n` into left and right sub-sizes (this is the standard pattern for trees, graphs, and ASTs). Draw `k` using `@coreqc.int_range(0, n - 1, inclusive=false)`, use `k` on the left and `n - 1 - k` on the right. This tends to produce a more natural shape than always growing one-sided in depth. Alternatively, you can use `go(n / 2)` to slow growth.
 
 ### The Binary Search Tree Example
 
@@ -478,10 +502,11 @@ First, define the BST data structure:
 
 ```mbt check
 ///|
+#derive(Debug)
 enum Tree[T] {
   Leaf
   Node(Tree[T], T, Tree[T])
-} derive(Debug)
+}
 ```
 
 If the property does not strongly depend on the "shape distribution" of trees, the first approach is to define an `insert` function that inserts arbitrary values into a BST, and then use `from_array` to build a BST from an array. That way, we can generate a plain array with `@coreqc.int_range().array_with_size()`, convert it into a tree with `from_array`, and obtain a tree that naturally satisfies the BST invariant. Shrinking is also straightforward (shrink the list).
@@ -513,7 +538,9 @@ fn[T] inorder(tree : Tree[T]) -> Array[T] {
 
 ///|
 test "generate BST" {
-  let int_arr = @coreqc.int_range(-100, 100).array_with_size(10)
+  let int_arr = @coreqc.int_range(-100, 100, inclusive=false).array_with_size(
+    10,
+  )
   let gen_bst = int_arr.map(Tree::from_array)
   let prop = @qc.forall(gen_bst, t => {
     let arr = inorder(t)
@@ -538,7 +565,9 @@ fn[T] from_sorted(arr : ArrayView[T]) -> Tree[T] {
 
 ///|
 test "generate balanced BST" {
-  let int_arr = @coreqc.int_range(-100, 100).array_with_size(10)
+  let int_arr = @coreqc.int_range(-100, 100, inclusive=false).array_with_size(
+    10,
+  )
   let gen_bst = int_arr.map(arr => arr..sort()..dedup() |> from_sorted)
   let prop = @qc.forall(gen_bst, t => {
     let arr = inorder(t)
@@ -554,16 +583,16 @@ The next approach is **range-based recursive generation**, where we grow the tre
 
 ```mbt check
 ///|
-fn gen_bst_ranged(min : Int, max : Int) -> @coreqc.Generator[Tree[Int]] {
-  fn go(n : Int, lo : Int, hi : Int) {
+fn gen_bst_ranged(min : Int32, max : Int32) -> @coreqc.Generator[Tree[Int32]] {
+  fn go(n : Int32, lo : Int32, hi : Int32) {
     guard lo <= hi && n > 0 else { @coreqc.pure(Leaf) }
     @coreqc.frequency([
       (1, @coreqc.pure(Leaf)),
       (
         4,
         Generator((i, rs) => {
-          let x = @coreqc.int_range(lo, hi).run(i, rs)
-          let nL = @coreqc.int_range(0, n - 1).run(i, rs)
+          let x = @coreqc.int_range(lo, hi, inclusive=false).run(i, rs)
+          let nL = @coreqc.int_range(0, n - 1, inclusive=false).run(i, rs)
           let nR = n - 1 - nL
           let l = go(nL, lo, x - 1).run(i, rs)
           let r = go(nR, x + 1, hi).run(i, rs)
