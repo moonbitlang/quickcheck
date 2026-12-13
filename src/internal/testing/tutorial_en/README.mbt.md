@@ -1,3 +1,7 @@
+<!-- moonhub-migration -->
+
+> This repository is now hosted on [MoonHub](https://moonhub-dev.mooncakes.io/moonbitlang/quickcheck). Please use MoonHub for development, issues, and merge requests.
+
 # MoonBit QuickCheck
 
 ## Introduction
